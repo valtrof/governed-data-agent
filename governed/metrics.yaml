@@ -1,0 +1,162 @@
+# The only metrics this system can answer. Changing a definition means changing this
+# file, bumping `version`, and getting the owner's review. SQL here is trusted;
+# nothing a user or model supplies is ever placed in SQL text.
+#
+# $as_of is the data snapshot date, so results do not depend on the wall clock.
+
+sources:
+  enrollments:
+    from: >-
+      enrollments e
+      JOIN courses c ON c.course_id = e.course_id
+      JOIN clients cl ON cl.client_id = e.client_id
+    client_column: e.client_id
+    dimensions:
+      course: c.course_name
+      category: c.category
+      client: cl.client_name
+      region: cl.region
+  certifications:
+    from: >-
+      certifications ct
+      JOIN courses c ON c.course_id = ct.course_id
+      JOIN clients cl ON cl.client_id = ct.client_id
+    client_column: ct.client_id
+    dimensions:
+      course: c.course_name
+      category: c.category
+      client: cl.client_name
+      region: cl.region
+  orders:
+    from: orders o
+    dimensions:
+      channel: o.channel
+  marketing_spend:
+    from: marketing_spend m
+    dimensions:
+      channel: m.channel
+
+metrics:
+  completion_rate:
+    version: 1
+    owner: Product
+    audience: client
+    unit: ratio
+    description: >-
+      Completed enrollments divided by all enrollments, excluding cancelled ones.
+      Dated by enrollment date.
+    source: enrollments
+    sql: "count(*) FILTER (WHERE e.status = 'completed') * 1.0 / nullif(count(*), 0)"
+    base_filter: "e.status <> 'cancelled'"
+    time_column: e.enrolled_at
+    dimensions: [course, category, client, region, month]
+
+  overdue_learners:
+    version: 1
+    owner: Product
+    audience: client
+    unit: learners
+    description: >-
+      Distinct learners with at least one open enrollment whose due date is before the
+      snapshot date. A current-state count, so it takes no date range.
+    source: enrollments
+    sql: "count(DISTINCT e.learner_id)"
+    base_filter: "e.status IN ('not_started', 'in_progress') AND e.due_at < $as_of"
+    dimensions: [course, category, client, region]
+
+  learners_trained:
+    version: 1
+    owner: Product
+    audience: client
+    unit: learners
+    description: Distinct learners who completed at least one course. Dated by completion date.
+    source: enrollments
+    sql: "count(DISTINCT e.learner_id)"
+    base_filter: "e.status = 'completed'"
+    time_column: e.completed_at
+    dimensions: [course, category, client, region, month]
+
+  certifications_issued:
+    version: 1
+    owner: Product
+    audience: client
+    unit: certifications
+    description: Certifications issued, including any that have since expired. Dated by issue date.
+    source: certifications
+    sql: "count(*)"
+    time_column: ct.issued_at
+    dimensions: [course, category, client, region, month]
+
+  expiring_certifications:
+    version: 1
+    owner: Product
+    audience: client
+    unit: certifications
+    description: >-
+      Certifications that expire within 30 days of the snapshot date, both ends included.
+      A current-state count, so it takes no date range.
+    source: certifications
+    sql: "count(*)"
+    base_filter: "ct.expires_at BETWEEN $as_of AND $as_of + INTERVAL 30 DAY"
+    dimensions: [course, category, client, region]
+
+  marketing_spend:
+    version: 1
+    owner: Marketing
+    audience: internal
+    unit: USD
+    description: Media spend across paid channels. Dated by spend date.
+    source: marketing_spend
+    sql: "coalesce(sum(m.amount), 0)"
+    time_column: m.spent_at
+    dimensions: [channel, month]
+
+  new_customers:
+    version: 1
+    owner: Sales
+    audience: internal
+    unit: customers
+    description: >-
+      Distinct customers whose first order was not refunded, from all channels including
+      organic. Dated by order date.
+    source: orders
+    sql: "count(DISTINCT o.customer_id)"
+    base_filter: "o.is_first_order AND o.status = 'paid'"
+    time_column: o.ordered_at
+    dimensions: [channel, month]
+
+  attributed_revenue:
+    version: 1
+    owner: Finance
+    audience: internal
+    unit: USD
+    description: >-
+      Revenue from orders that were not refunded, credited to the order's last-touch paid
+      channel. Organic orders are excluded. Dated by order date.
+    source: orders
+    sql: "coalesce(sum(o.amount), 0)"
+    base_filter: "o.status = 'paid' AND o.channel <> 'organic'"
+    time_column: o.ordered_at
+    dimensions: [channel, month]
+
+  # A ratio treats a missing numerator as 0, so use only sums and counts as components.
+  customer_acquisition_cost:
+    version: 1
+    owner: Marketing
+    audience: internal
+    unit: USD per customer
+    description: >-
+      Blended cost: marketing_spend divided by new_customers, organic customers included.
+    numerator: marketing_spend
+    denominator: new_customers
+    dimensions: [channel, month]
+
+  return_on_ad_spend:
+    version: 1
+    owner: Marketing
+    audience: internal
+    unit: ratio
+    description: attributed_revenue divided by marketing_spend, each by its own date.
+    numerator: attributed_revenue
+    denominator: marketing_spend
+    dimensions: [channel, month]
