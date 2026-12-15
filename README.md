@@ -2,7 +2,7 @@
 
 Answers business questions using only approved metric definitions, and refuses when a metric isn't defined.
 
-**Status:** the governed metrics layer and the MCP server work and are tested. The agent and the evaluation suite are not built yet.
+**Status:** the governed metrics layer, the MCP server and the agent work and are tested. The evaluation suite is not built yet, so there are no accuracy or refusal-rate figures.
 
 ## How it works
 
@@ -36,6 +36,30 @@ Ratio metrics such as return on ad spend aggregate each side before joining, so 
 
 Refusals come back as tool errors with a stable `code`. Every call to `query_metric` writes one JSON audit line to stderr, refusals included.
 
+## The agent
+
+[agent.py](governed/agent.py) connects Claude to the MCP server and answers one question per run. Claude chooses which tools to call; code decides when the run is over and what reaches the user.
+
+| Guarantee | How it is enforced |
+|---|---|
+| A run ends only with an answer or a refusal | Two tools, `answer` and `refuse`; a reply without a tool call is sent back |
+| Every number in an answer came from a query | The answer cites query IDs, and [grounding.py](governed/grounding.py) checks each number against those results. Rounding and percentages are allowed; totals, averages and made-up figures are sent back |
+| A failed answer never reaches the user | After 2 rejected answers the run fails with a stock message |
+| Refusals don't leak numbers | A refusal is checked the same way |
+| Bounded cost | 10-turn limit; tokens and cost are counted for every question |
+| Traceable answers | Each answer carries its metric, version, data date, query ID and SQL; one audit line per question |
+
+Refusals carry a code: `undefined_metric`, `not_permitted`, `unsupported_request`, `needs_clarification` or `out_of_scope`.
+
+It uses Claude Opus 5.5 at medium effort by default; `--model` and `--effort` change that. If a safety classifier declines a request, the API retries it on its recommended fallback model.
+
+```
+$ python -m governed.agent --client C001 "How many learners are overdue?"
+31 learners are overdue as of 30 November 2026. ...
+  source: overdue_learners v1, data as of 2026-11-30, query 994861357e004a50b3c17db2f8eaec52
+  answered, 3 turns, 7,209 tokens, cost $0.0203
+```
+
 ## Run it
 
 Use a virtual environment: the server needs version 2 of the `mcp` package.
@@ -55,7 +79,14 @@ python -m governed.server --client C001
 python -m governed.server --internal
 ```
 
-To use it from Claude Code, run this from the project folder (on Windows, use `.venv/Scripts/python.exe`):
+To ask the agent a question, sign in to the Claude API first (`ant auth login`, or set `ANTHROPIC_API_KEY`). The agent starts the server itself, with the same scope:
+
+```bash
+python -m governed.agent --client C001 "What's our completion rate by course?"
+python -m governed.agent --internal "What was return on ad spend by channel?" --json
+```
+
+To use the server from Claude Code instead, run this from the project folder (on Windows, use `.venv/Scripts/python.exe`):
 
 ```bash
 claude mcp add governed-metrics -e PYTHONPATH="$PWD" -- "$PWD/.venv/bin/python" -m governed.server --db "$PWD/warehouse.duckdb" --client C001
