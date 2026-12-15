@@ -15,8 +15,9 @@ MONTH = "month"  # derived from a metric's time_column, so sources don't define 
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*")
 _SOURCE_KEYS = {"from", "client_column", "dimensions"}
 _COMMON_KEYS = {"version", "owner", "audience", "unit", "description", "dimensions"}
-_SIMPLE_KEYS = _COMMON_KEYS | {"source", "sql", "base_filter", "time_column"}
-_RATIO_KEYS = _COMMON_KEYS | {"numerator", "denominator"}
+_OPTIONAL_KEYS = {"high_impact"}
+_SIMPLE_KEYS = _COMMON_KEYS | _OPTIONAL_KEYS | {"source", "sql", "base_filter", "time_column"}
+_RATIO_KEYS = _COMMON_KEYS | _OPTIONAL_KEYS | {"numerator", "denominator"}
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,7 @@ class Metric:
     time_column: str | None = None
     numerator: "Metric | None" = None
     denominator: "Metric | None" = None
+    high_impact: bool = False
 
     @property
     def is_ratio(self) -> bool:
@@ -100,9 +102,12 @@ def _load_source(name: str, spec: dict) -> Source:
 def _common(name: str, spec: dict) -> dict:
     if spec["audience"] not in AUDIENCES:
         raise CatalogError(f"metric {name}: audience must be one of {AUDIENCES}")
+    if not isinstance(spec.get("high_impact", False), bool):
+        raise CatalogError(f"metric {name}: high_impact must be true or false")
     return {k: spec[k] for k in _COMMON_KEYS - {"dimensions"}} | {
         "name": name,
         "dimensions": tuple(spec["dimensions"]),
+        "high_impact": spec.get("high_impact", False),
     }
 
 

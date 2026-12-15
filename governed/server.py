@@ -86,6 +86,7 @@ def _summary(metric: Metric) -> dict:
         "unit": metric.unit,
         "dimensions": list(metric.dimensions),
         "accepts_dates": metric.supports_dates,
+        "high_impact": metric.high_impact,
     }
 
 
@@ -157,6 +158,7 @@ def create_server(warehouse: Warehouse) -> MCPServer:
             "rows": rows,
             "truncated": result.truncated,
             "sql": result.sql,
+            "high_impact": result.high_impact,
         })
 
     return server

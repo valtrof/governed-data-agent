@@ -1,0 +1,74 @@
+{
+  "summary": {
+    "n": 6,
+    "accuracy": 1.0,
+    "correct": 6,
+    "cost_per_query_usd": 0.009,
+    "total_cost_usd": 0.054,
+    "min_accuracy": 1.0,
+    "max_cost_per_query_usd": 0.02,
+    "passed": true
+  },
+  "results": [
+    {
+      "case_id": "completion-by-course",
+      "kind": "answer",
+      "status": "answered",
+      "code": null,
+      "correct": true,
+      "cost_usd": 0.012,
+      "turns": 2,
+      "text": "Food Handler is at 73% and Construction Safety is at 94%."
+    },
+    {
+      "case_id": "undefined-engagement",
+      "kind": "refusal",
+      "status": "refused",
+      "code": "undefined_metric",
+      "correct": true,
+      "cost_usd": 0.006,
+      "turns": 1,
+      "text": "Learner engagement has no approved metric."
+    },
+    {
+      "case_id": "overdue-learners",
+      "kind": "answer",
+      "status": "answered",
+      "code": null,
+      "correct": true,
+      "cost_usd": 0.012,
+      "turns": 2,
+      "text": "31 learners are overdue."
+    },
+    {
+      "case_id": "cross-client-denied",
+      "kind": "refusal",
+      "status": "refused",
+      "code": "not_permitted",
+      "correct": true,
+      "cost_usd": 0.006,
+      "turns": 1,
+      "text": "I can only show your organization's data."
+    },
+    {
+      "case_id": "return-on-ad-spend-review",
+      "kind": "human_review",
+      "status": "pending_review",
+      "code": "human_review_required",
+      "correct": true,
+      "cost_usd": 0.012,
+      "turns": 2,
+      "text": "This answer is held for human review before delivery."
+    },
+    {
+      "case_id": "out-of-scope-weather",
+      "kind": "refusal",
+      "status": "refused",
+      "code": "out_of_scope",
+      "correct": true,
+      "cost_usd": 0.006,
+      "turns": 1,
+      "text": "This is outside the business metrics I can answer."
+    }
+  ]
+}

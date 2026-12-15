@@ -209,3 +209,18 @@ def test_each_question_writes_one_audit_line(acme, caplog):
     [line] = [json.loads(r.message) for r in caplog.records if r.name == "governed.agent"]
     assert line["status"] == "answered" and line["query_ids"] == [out.citations[0]["query_id"]]
     assert line["cost_usd"] == out.cost_usd
+
+
+def test_high_impact_answer_is_held_for_human_review(internal):
+    script = Script(
+        reply(call("query_metric", metric="return_on_ad_spend", dimensions=["channel"])),
+        lambda s: reply(call("answer",
+                             text="The return on ad spend is available from the approved metrics.",
+                             query_ids=[s.last_query_id()])),
+    )
+    out = ask(internal, script, question="What's return on ad spend by channel?")
+    assert out.status == "pending_review"
+    assert out.code == "human_review_required"
+    assert out.review_required and out.review_status == "pending"
+    assert out.draft_text == "The return on ad spend is available from the approved metrics."
+    assert "held for human review" in out.text

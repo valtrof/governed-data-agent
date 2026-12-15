@@ -16,3 +16,5 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python -m pytest tests/ -v
+      - run: python -m governed.seed
+      - run: python run_eval.py --db warehouse.duckdb --output eval_report.json

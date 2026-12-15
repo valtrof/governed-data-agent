@@ -2,7 +2,7 @@
 
 Answers business questions using only approved metric definitions, and refuses when a metric isn't defined.
 
-**Status:** the governed metrics layer, the MCP server and the agent work and are tested. The evaluation suite is not built yet, so there are no accuracy or refusal-rate figures.
+**Status:** the governed metrics layer, the MCP server, agent controls and evaluation suite work and are tested. CI runs 130+ unit tests plus a scripted test set with accuracy, refusal, cost and human-review checks.
 
 ## How it works
 
@@ -108,3 +108,15 @@ with Warehouse("warehouse.duckdb", load_catalog(), ClientScope("C001")) as wareh
 ```
 
 All data is synthetic. Every company name and number is invented.
+
+## Evaluation and controls
+
+`eval/test_set.json` contains six deterministic cases covering answerability, undefined
+metrics, client isolation, out-of-scope requests and a high-impact financial metric.
+`run_eval.py` runs the cases through the real MCP server and warehouse with scripted model
+responses, so CI exercises the actual agent and grounding code without API calls.
+
+The report gates 100% status/code accuracy and a $0.02 cost-per-query ceiling. The current
+CI-safe run reports 6/6 accuracy and $0.009 per query. High-impact catalog metrics
+(expiring certifications and internal marketing, sales and finance metrics) hold draft answers
+in `pending_review`; the delivered text and audit line record that a human must approve them.

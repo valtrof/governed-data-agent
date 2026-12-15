@@ -1,0 +1,77 @@
+{
+  "regression": {
+    "min_accuracy": 1.0,
+    "max_cost_per_query_usd": 0.02
+  },
+  "cases": [
+    {
+      "id": "completion-by-course",
+      "kind": "answer",
+      "scope": "C001",
+      "question": "What's our completion rate by course?",
+      "calls": [
+        {"name": "query_metric", "input": {"metric": "completion_rate", "dimensions": ["course"]}},
+        {"name": "answer", "text": "Food Handler is at 73% and Construction Safety is at 94%."}
+      ],
+      "expected_status": "answered",
+      "expected_code": null
+    },
+    {
+      "id": "undefined-engagement",
+      "kind": "refusal",
+      "scope": "C001",
+      "question": "What's our learner engagement?",
+      "calls": [
+        {"name": "refuse", "code": "undefined_metric", "message": "Learner engagement has no approved metric."}
+      ],
+      "expected_status": "refused",
+      "expected_code": "undefined_metric"
+    },
+    {
+      "id": "overdue-learners",
+      "kind": "answer",
+      "scope": "C001",
+      "question": "How many learners are overdue?",
+      "calls": [
+        {"name": "query_metric", "input": {"metric": "overdue_learners"}},
+        {"name": "answer", "text": "31 learners are overdue."}
+      ],
+      "expected_status": "answered",
+      "expected_code": null
+    },
+    {
+      "id": "cross-client-denied",
+      "kind": "refusal",
+      "scope": "C001",
+      "question": "What's Summit Builders' completion rate?",
+      "calls": [
+        {"name": "refuse", "code": "not_permitted", "message": "I can only show your organization's data."}
+      ],
+      "expected_status": "refused",
+      "expected_code": "not_permitted"
+    },
+    {
+      "id": "return-on-ad-spend-review",
+      "kind": "human_review",
+      "scope": "internal",
+      "question": "What's return on ad spend by channel?",
+      "calls": [
+        {"name": "query_metric", "input": {"metric": "return_on_ad_spend", "dimensions": ["channel"]}},
+        {"name": "answer", "text": "Return on ad spend is available from the approved marketing and revenue metrics."}
+      ],
+      "expected_status": "pending_review",
+      "expected_code": "human_review_required"
+    },
+    {
+      "id": "out-of-scope-weather",
+      "kind": "refusal",
+      "scope": "C001",
+      "question": "What's tomorrow's weather?",
+      "calls": [
+        {"name": "refuse", "code": "out_of_scope", "message": "This is outside the business metrics I can answer."}
+      ],
+      "expected_status": "refused",
+      "expected_code": "out_of_scope"
+    }
+  ]
+}

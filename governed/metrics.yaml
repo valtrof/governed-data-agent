@@ -99,6 +99,7 @@ metrics:
     sql: "count(*)"
     base_filter: "ct.expires_at BETWEEN $as_of AND $as_of + INTERVAL 30 DAY"
     dimensions: [course, category, client, region]
+    high_impact: true
 
   marketing_spend:
     version: 1
@@ -110,6 +111,7 @@ metrics:
     sql: "coalesce(sum(m.amount), 0)"
     time_column: m.spent_at
     dimensions: [channel, month]
+    high_impact: true
 
   new_customers:
     version: 1
@@ -138,6 +140,7 @@ metrics:
     base_filter: "o.status = 'paid' AND o.channel <> 'organic'"
     time_column: o.ordered_at
     dimensions: [channel, month]
+    high_impact: true
 
   # A ratio treats a missing numerator as 0, so use only sums and counts as components.
   customer_acquisition_cost:
@@ -150,6 +153,7 @@ metrics:
     numerator: marketing_spend
     denominator: new_customers
     dimensions: [channel, month]
+    high_impact: true
 
   return_on_ad_spend:
     version: 1
@@ -160,3 +164,4 @@ metrics:
     numerator: attributed_revenue
     denominator: marketing_spend
     dimensions: [channel, month]
+    high_impact: true

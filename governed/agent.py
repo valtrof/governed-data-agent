@@ -121,6 +121,9 @@ class Outcome:
     cost_usd: float | None = 0.0  # None if a model with no known price ran
     models: list[str] = field(default_factory=list)
     transcript: list[dict] = field(default_factory=list)
+    draft_text: str = ""
+    review_required: bool = False
+    review_status: str = "not_required"
 
 
 class _Run:
@@ -248,6 +251,12 @@ async def run_agent(
         if final is not None:
             status, code, text, query_ids = final
             out.citations = [_citation(q, run.results[q]) for q in query_ids]
+            if status == "answered" and any(c.get("high_impact") for c in out.citations):
+                out.draft_text = text
+                out.review_required = True
+                out.review_status = "pending"
+                return _finish(out, "pending_review", "human_review_required",
+                                "This answer is held for human review before delivery.")
             return _finish(out, status, code, text)
         if out.rejected_answers > max_rejected:
             return _finish(out, "failed", "ungrounded_answer", "I couldn't produce an answer I could verify.")
@@ -269,7 +278,7 @@ async def _call_server(run: _Run, mcp, name: str, args: dict) -> tuple[str, bool
 
 
 def _citation(query_id: str, payload: dict) -> dict:
-    return {k: payload.get(k) for k in ("metric", "version", "as_of", "sql")} | {"query_id": query_id}
+    return {k: payload.get(k) for k in ("metric", "version", "as_of", "sql", "high_impact")} | {"query_id": query_id}
 
 
 def _finish(out: Outcome, status: str, code: str | None, text: str) -> Outcome:
@@ -281,6 +290,8 @@ def _finish(out: Outcome, status: str, code: str | None, text: str) -> Outcome:
         "query_ids": [c["query_id"] for c in out.citations], "turns": out.turns,
         "rejected_answers": out.rejected_answers, "usage": out.usage,
         "cost_usd": out.cost_usd, "models": out.models,
+        "draft_text": out.draft_text, "review_required": out.review_required,
+        "review_status": out.review_status,
     }))
     return out
 

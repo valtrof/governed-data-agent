@@ -29,6 +29,7 @@ class Result:
     truncated: bool
     sql: str
     params: dict
+    high_impact: bool
 
 
 class Warehouse:
@@ -103,6 +104,7 @@ class Warehouse:
             truncated=len(rows) > self._max_rows,
             sql=compiled.sql,
             params=compiled.params,
+            high_impact=metric.high_impact,
         )
 
     def _check_filter_values(self, metric: Metric, filters: dict[str, list[str]]) -> None:
